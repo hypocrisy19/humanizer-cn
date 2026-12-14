@@ -1,0 +1,40 @@
+# 模型与二进制（体积大，单独下载）
+models/
+tools/llama/
+*.gguf
+
+# 密钥与本地配置（绝不要提交）
+.secrets/
+data/config.json
+*.key
+*.pem
+
+# 运行数据
+data/history.db
+data/history.db-*
+*.db
+data/records.jsonl
+data/last_llm_compare.json
+output/
+out/
+tools/.zhuque_*.json
+
+# 第三方参考资料（抓取的别人 README，不随仓库分发）
+data/competitor/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+pytest-cache-files-*/
+tests/.testtmp/
+.venv/
+venv/
+node_modules/
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.tmp

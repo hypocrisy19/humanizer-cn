@@ -1,0 +1,44 @@
+{
+  "base": "data/local_03.txt",
+  "noise": [
+    0.0856,
+    0.0856,
+    0.0856
+  ],
+  "rows": [
+    {
+      "variant": "原始（3 次均值）",
+      "score": 0.0856
+    },
+    {
+      "variant": "对照（中性段落）",
+      "score": 0.0108,
+      "delta": -0.0748,
+      "chars": 510
+    },
+    {
+      "variant": "ZQ2 通过X实现Y",
+      "score": 0.0092,
+      "delta": -0.0764,
+      "chars": 519
+    },
+    {
+      "variant": "ZQ1 指标+改善+数字",
+      "score": 0.0071,
+      "delta": -0.0785,
+      "chars": 507
+    },
+    {
+      "variant": "ZQ5 一是二是三是",
+      "score": 0.1244,
+      "delta": 0.0388,
+      "chars": 498
+    },
+    {
+      "variant": "DASH 破折号密集",
+      "score": 0.0242,
+      "delta": -0.0614,
+      "chars": 455
+    }
+  ]
+}

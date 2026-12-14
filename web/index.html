@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>人味工坊 · 把 AI 稿改成人写的</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">人</div>
+      <div class="brand-text">
+        <h1>人味工坊</h1>
+        <p>把 AI 生成的稿子改成真人手笔 · 本地运行，不联网也能用</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="llmBadge" class="badge" title="大模型是否已配置">仅规则引擎</span>
+      <button id="btnBatch" class="btn ghost">批量</button>
+      <button id="btnHistory" class="btn ghost">历史</button>
+      <button id="btnSettings" class="btn ghost">设置</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- 左：输入 -->
+    <section class="panel input-panel">
+      <div class="panel-head">
+        <h2>原文</h2>
+        <div class="meta"><span id="charCount">0 字</span><span id="paraCount">0 段</span></div>
+      </div>
+
+      <textarea id="input" spellcheck="false"
+        placeholder="把 AI 生成的稿子粘进来。&#10;&#10;支持 markdown 式段落；数字、日期、引号里的原话在改写时会被强制保留。&#10;Ctrl + Enter 开始改写。"></textarea>
+
+      <div class="controls">
+        <label class="field">
+          <span>引擎</span>
+          <select id="engine">
+            <option value="rule">规则引擎（离线）</option>
+            <option value="local">本地 12B（人味改写）</option>
+            <option value="hybrid">混合 · 大模型 + 规则</option>
+            <option value="llm">大模型改写</option>
+          </select>
+        </label>
+
+        <label class="field" id="localNField" hidden>
+          <span>生成几版</span>
+          <select id="localN">
+            <option value="1">1 版（约 2 分钟）</option>
+            <option value="2" selected>2 版（约 4 分钟）</option>
+            <option value="3">3 版（约 6 分钟）</option>
+          </select>
+        </label>
+
+        <label class="field range-field" id="strengthField">
+          <span>力度 <b id="strengthLabel">适中</b></span>
+          <input id="strength" type="range" min="0" max="100" value="60" step="5" />
+        </label>
+
+        <div class="actions">
+          <button id="btnSample" class="btn ghost">示例</button>
+          <button id="btnClear" class="btn ghost">清空</button>
+          <button id="btnRewrite" class="btn primary">
+            <span class="label">开始改写</span>
+            <span class="spinner" hidden></span>
+          </button>
+        </div>
+      </div>
+      <p class="hint" id="engineHint">规则引擎完全离线，先做「去套话、去空话、拆长句」这一步。</p>
+    </section>
+
+    <!-- 右：输出 -->
+    <section class="panel output-panel">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="result">改写结果</button>
+        <button class="tab" data-tab="candidates">候选版本</button>
+        <button class="tab" data-tab="diff">前后对照</button>
+        <button class="tab" data-tab="report">诊断报告</button>
+      </div>
+
+      <div class="scoreboard">
+        <div class="score-card">
+          <div class="ring" id="ringBefore">
+            <svg viewBox="0 0 120 120">
+              <circle class="track" cx="60" cy="60" r="52"></circle>
+              <circle class="bar" cx="60" cy="60" r="52"></circle>
+            </svg>
+            <span class="ring-value">--</span>
+          </div>
+          <div class="score-meta">
+            <span class="score-label">原文 AI 味</span>
+            <span class="score-level" id="levelBefore">等待分析</span>
+          </div>
+        </div>
+
+        <div class="score-arrow">→</div>
+
+        <div class="score-card">
+          <div class="ring" id="ringAfter">
+            <svg viewBox="0 0 120 120">
+              <circle class="track" cx="60" cy="60" r="52"></circle>
+              <circle class="bar" cx="60" cy="60" r="52"></circle>
+            </svg>
+            <span class="ring-value">--</span>
+          </div>
+          <div class="score-meta">
+            <span class="score-label">改写后 AI 味</span>
+            <span class="score-level" id="levelAfter">等待分析</span>
+          </div>
+        </div>
+
+        <div class="delta-box" id="deltaBox" hidden>
+          <span class="delta-value" id="deltaValue">-0</span>
+          <span class="delta-label">分</span>
+        </div>
+      </div>
+
+      <div class="panes">
+        <div class="pane active" id="pane-result">
+          <div class="empty" id="emptyResult">
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none"
+                   stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+            </div>
+            <p>改写结果会出现在这里</p>
+            <p class="empty-sub">先粘一段 AI 写的稿子，点「开始改写」</p>
+          </div>
+          <article class="result-text" id="resultText" hidden></article>
+        </div>
+
+        <div class="pane" id="pane-candidates">
+          <div class="cand-progress" id="localProgress"></div>
+          <div class="cand-list" id="candidateList">
+            <div class="empty small"><p>选「本地 12B」并点改写，这里会出现每一版的分数</p></div>
+          </div>
+        </div>
+
+        <div class="pane" id="pane-diff">
+          <div class="diff-legend">
+            <span><del>红色</del> 是删掉的</span>
+            <span><ins>绿色</ins> 是改写后的</span>
+          </div>
+          <div class="diff-list" id="diffList">
+            <div class="empty small"><p>改写之后会显示逐段对照</p></div>
+          </div>
+        </div>
+
+        <div class="pane" id="pane-report">
+          <div class="report-head">
+            <span>按「AI 味贡献」排序</span>
+            <span class="muted">分数越高越像机器</span>
+          </div>
+          <div class="feature-list" id="featureList">
+            <div class="empty small"><p>还没有分析结果</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="output-actions">
+        <button id="btnCopy" class="btn ghost" disabled>复制结果</button>
+        <button id="btnReuse" class="btn ghost" disabled>放回输入框</button>
+        <button id="btnDownload" class="btn ghost" disabled>下载 .txt</button>
+        <span class="notes" id="notes"></span>
+      </div>
+    </section>
+  </main>
+
+  <div class="drawer-mask" id="drawerMask" hidden></div>
+  <aside class="drawer" id="historyDrawer" hidden aria-label="历史记录">
+    <div class="drawer-head">
+      <h3>历史记录</h3>
+      <button id="btnCloseHistory" class="icon-btn" aria-label="关闭">✕</button>
+    </div>
+    <div class="drawer-body" id="historyList"></div>
+    <div class="drawer-foot">
+      <span id="historyCount" class="muted">0 条</span>
+      <button id="btnClearHistory" class="btn ghost">清空</button>
+    </div>
+  </aside>
+
+  <dialog id="batchDialog" class="settings batch-dialog">
+    <h3>批量改写</h3>
+    <p class="dialog-sub">把文件夹拖进来，或点下面的按钮选择。只处理 .md / .txt，一次最多 60 个。</p>
+
+    <div class="drop-zone" id="dropZone">
+      <div class="drop-title">拖文件夹到这里</div>
+      <div class="drop-sub">或者</div>
+      <div class="drop-actions">
+        <button type="button" class="btn ghost small" id="btnPickFolder">选择文件夹</button>
+        <button type="button" class="btn ghost small" id="btnPickFiles">选择文件</button>
+      </div>
+      <input type="file" id="folderInput" webkitdirectory multiple hidden />
+      <input type="file" id="filesInput" multiple accept=".md,.txt" hidden />
+    </div>
+
+    <div class="batch-files" id="batchFiles"></div>
+
+    <div class="batch-controls">
+      <label class="field">
+        <span>每篇版本</span>
+        <select id="batchN">
+          <option value="1">1 版（快）</option>
+          <option value="2" selected>2 版</option>
+          <option value="3">3 版（稳）</option>
+        </select>
+      </label>
+      <span class="spacer"></span>
+      <button type="button" id="btnBatchStart" class="btn primary" disabled>开始处理</button>
+      <button type="button" id="btnBatchClose" class="btn ghost">关闭</button>
+    </div>
+
+    <div class="batch-progress" id="batchProgress"></div>
+    <div class="batch-summary" id="batchSummary"></div>
+  </dialog>
+
+  <dialog id="settings" class="settings">
+    <form method="dialog" id="settingsForm">
+      <div class="settings-body">
+      <h3>大模型设置</h3>
+      <p class="dialog-sub">任何 OpenAI 兼容接口都能接：DeepSeek、通义、智谱、Kimi、Ollama、llama.cpp。</p>
+
+      <label class="field-block">
+        <span>服务商</span>
+        <select id="cfgPreset"></select>
+        <em id="cfgPresetNote" class="muted"></em>
+      </label>
+
+      <label class="field-block">
+        <span>Base URL</span>
+        <input id="cfgBaseUrl" type="text" placeholder="https://api.deepseek.com/v1" />
+      </label>
+
+      <div class="field-block">
+        <span>模型名 <em id="cfgModelHint" class="muted"></em></span>
+        <div class="input-row">
+          <input id="cfgModel" type="text" placeholder="qwen-plus" autocomplete="off" />
+          <button type="button" id="btnFetchModels" class="btn ghost small">拉取模型</button>
+        </div>
+        <div class="model-dropdown" id="modelDropdown" hidden></div>
+      </div>
+
+      <label class="field-block">
+        <span>API Key <em id="cfgKeyHint" class="muted"></em></span>
+        <input id="cfgApiKey" type="password" placeholder="sk-..." autocomplete="off" />
+      </label>
+
+      <label class="field-block">
+        <span>术语白名单 <em class="muted">每行一个，改写时原样保留</em></span>
+        <textarea id="cfgWhitelist" class="dialog-area" rows="3" placeholder="例如：&#10;大模型微调&#10;LoRA&#10;AIGC 检测"></textarea>
+      </label>
+
+      <label class="check">
+        <input type="checkbox" id="cfgClearKey" /> 清除已保存的 Key
+      </label>
+
+      <label class="check">
+        <input type="checkbox" id="cfgPolish" />
+        精修：多跑一轮打磨（结果更稳，但耗时约翻倍；默认关）
+      </label>
+
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" id="btnTest" class="btn ghost">测试连接</button>
+        <span class="test-result" id="testResult"></span>
+        <span class="spacer"></span>
+        <button type="button" id="btnCancel" class="btn ghost">取消</button>
+        <button type="button" id="btnSave" class="btn primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

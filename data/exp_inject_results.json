@@ -1,0 +1,42 @@
+{
+  "base": "鲁迅《故乡》",
+  "base_score": 0.0004,
+  "rows": [
+    {
+      "variant": "原始",
+      "score": 0.0004,
+      "delta": 0.0,
+      "chars": 413
+    },
+    {
+      "variant": "对照（中性段落）",
+      "score": 0.0065,
+      "delta": 0.0061,
+      "chars": 474
+    },
+    {
+      "variant": "ZQ2 通过X实现Y",
+      "score": 0.0028,
+      "delta": -0.0037,
+      "chars": 483
+    },
+    {
+      "variant": "ZQ1 指标+改善+数字",
+      "score": 0.0077,
+      "delta": 0.0012,
+      "chars": 471
+    },
+    {
+      "variant": "ZQ5 一是二是三是",
+      "score": 0.093,
+      "delta": 0.0865,
+      "chars": 462
+    },
+    {
+      "variant": "DASH 破折号密集",
+      "score": 0.0004,
+      "delta": -0.0061,
+      "chars": 419
+    }
+  ]
+}
